@@ -1,0 +1,1341 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>용접 안전 모니터</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap">
+</head>
+<body>
+<style>
+  :root {
+    --bg: #e7eaec;
+    --surface: #fbfcfc;
+    --surface-2: #eff2f4;
+    --line: #c7cdd3;
+    --line-2: #a7b1b9;
+    --text: #141d26;
+    --dim: #596875;
+    --accent: #2b5b7e;
+    --accent-soft: #dbe6ee;
+    --trace: #1f6f9e;
+    --ok: #17734a;
+    --ok-bg: #e5f2ea;
+    --ok-line: #a4cdb8;
+    --warn: #9a5f00;
+    --warn-bg: #fdf1dc;
+    --warn-line: #e2c187;
+    --stop: #bf2126;
+    --stop-bg: #fbe8e8;
+    --stop-line: #e6a5a5;
+    --shadow: 0 1px 2px rgba(20, 29, 38, .07), 0 10px 28px -20px rgba(20, 29, 38, .35);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0d1218; --surface: #161d26; --surface-2: #1d2630;
+      --line: #2a3542; --line-2: #3c4d5c; --text: #e9eff4; --dim: #8c9caa;
+      --accent: #7ab0d4; --accent-soft: #17242f; --trace: #5ab0e8;
+      --ok: #3ddc84; --ok-bg: #0f2419; --ok-line: #2a5c3c;
+      --warn: #ffb020; --warn-bg: #2a1f10; --warn-line: #6a4d1c;
+      --stop: #ff6f66; --stop-bg: #2c1618; --stop-line: #6b2a2a;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .45), 0 12px 30px -22px rgba(0, 0, 0, .9);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0d1218; --surface: #161d26; --surface-2: #1d2630;
+    --line: #2a3542; --line-2: #3c4d5c; --text: #e9eff4; --dim: #8c9caa;
+    --accent: #7ab0d4; --accent-soft: #17242f; --trace: #5ab0e8;
+    --ok: #3ddc84; --ok-bg: #0f2419; --ok-line: #2a5c3c;
+    --warn: #ffb020; --warn-bg: #2a1f10; --warn-line: #6a4d1c;
+    --stop: #ff6f66; --stop-bg: #2c1618; --stop-line: #6b2a2a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .45), 0 12px 30px -22px rgba(0, 0, 0, .9);
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: "IBM Plex Sans KR", -apple-system, BlinkMacSystemFont,
+      "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    font-size: 15px; line-height: 1.6; -webkit-text-size-adjust: 100%;
+  }
+  .mono { font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums; }
+
+  #flash { position: fixed; inset: 0; z-index: 90; pointer-events: none; opacity: 0;
+    transition: opacity .18s ease; background: rgba(214, 31, 31, .3); }
+
+  .shell { max-width: 760px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; }
+
+  /* ── 상단 바 ─────────────────────────────────────── */
+  .bar { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 10px;
+    padding: 11px 14px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .lamps { display: flex; gap: 3px; padding: 4px 6px; border: 1px solid var(--line-2); border-radius: 4px; }
+  .lamps i { width: 7px; height: 7px; border-radius: 50%; display: block; }
+  .brand { flex: 1; min-width: 0; }
+  .brand b { display: block; font-size: .98rem; font-weight: 700; letter-spacing: -.01em; }
+  .brand span { display: block; font-size: .7rem; color: var(--dim); }
+  .icon-btn { min-height: 44px; width: 44px; padding: 0; border-radius: 9px; background: transparent;
+    border: 1px solid var(--line); color: var(--dim); display: grid; place-items: center; flex: none; }
+  .icon-btn:hover { background: var(--surface-2); }
+  .icon-btn svg { width: 21px; height: 21px; }
+
+  main { flex: 1; padding: 14px 14px 96px; display: flex; flex-direction: column; gap: 12px; }
+  .view { display: flex; flex-direction: column; gap: 12px; }
+
+  /* ── 하단 탭 ─────────────────────────────────────── */
+  nav.tabs {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 55;
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    background: var(--surface); border-top: 1px solid var(--line);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  nav.tabs a {
+    min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 3px; text-decoration: none; color: var(--dim); font-size: .72rem; font-weight: 600;
+    border-top: 2px solid transparent;
+  }
+  nav.tabs a[aria-current="page"] { color: var(--accent); border-top-color: var(--accent); background: var(--accent-soft); }
+  nav.tabs svg { width: 21px; height: 21px; }
+
+  /* ── 공통 ────────────────────────────────────────── */
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+    padding: 14px; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--shadow); }
+  .label { margin: 0; font-size: .72rem; font-weight: 700; letter-spacing: .06em;
+    text-transform: uppercase; color: var(--dim); }
+  h2 { margin: 0; font-size: 1.24rem; font-weight: 700; letter-spacing: -.015em; }
+  h3 { margin: 0; font-size: 1.02rem; font-weight: 700; }
+  p { margin: 0; }
+  .sm { font-size: .88rem; }
+  .hint { font-size: .84rem; color: var(--dim); line-height: 1.6; }
+  .page-head { display: flex; flex-direction: column; gap: 3px; }
+  .eyebrow { font-family: "IBM Plex Mono", monospace; font-size: .68rem; font-weight: 600;
+    letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+
+  button, .btn {
+    font: inherit; font-weight: 700; font-size: 1rem; min-height: 54px;
+    padding: 12px 16px; border-radius: 10px; border: 1px solid transparent; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none;
+    transition: transform .08s ease, filter .15s ease;
+  }
+  button:active { transform: scale(.99); }
+  button:disabled { opacity: .45; cursor: default; }
+  .b-go { background: var(--accent); color: var(--bg); }
+  .b-go:hover:not(:disabled) { filter: brightness(1.08); }
+  .b-ghost { background: transparent; border-color: var(--line-2); color: var(--text); }
+  .b-ghost:hover:not(:disabled) { background: var(--surface-2); }
+  .b-ghost[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .b-call { background: var(--stop); color: var(--bg); border-color: var(--stop); }
+  .b-danger { background: transparent; border-color: var(--stop-line); color: var(--stop); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .row > button, .row > .btn { flex: 1 1 44%; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  input, select, textarea {
+    font: inherit; width: 100%; min-height: 54px; padding: 10px 14px; border-radius: 10px;
+    border: 1px solid var(--line-2); background: var(--surface-2); color: var(--text);
+  }
+  textarea { min-height: 76px; resize: vertical; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field > span { font-size: .8rem; font-weight: 600; color: var(--dim); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat { border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
+    padding: 11px 12px; display: flex; flex-direction: column; gap: 1px; box-shadow: var(--shadow); }
+  .stat dt { font-size: .7rem; color: var(--dim); letter-spacing: .03em; }
+  .stat dd { margin: 0; font-family: "IBM Plex Mono", monospace; font-size: 1.4rem; font-weight: 700; line-height: 1.2; }
+
+  .dev-card { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: start;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 13px 14px;
+    box-shadow: var(--shadow); }
+  .dev-card__name { font-weight: 700; font-size: 1.02rem; }
+  .dev-card__meta { font-size: .8rem; color: var(--dim); }
+  .dev-card .btn { min-height: 46px; padding: 8px 14px; font-size: .9rem; flex: none; }
+  .dev-card__val { font-size: .78rem; color: var(--dim); }
+
+  .badge { display: inline-flex; align-items: center; gap: 5px; font-size: .74rem; font-weight: 700;
+    border: 1px solid; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+  .badge i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .t-ok { color: var(--ok); border-color: var(--ok-line); background: var(--ok-bg); }
+  .t-warn { color: var(--warn); border-color: var(--warn-line); background: var(--warn-bg); }
+  .t-stop { color: var(--stop); border-color: var(--stop-line); background: var(--stop-bg); }
+  .t-idle { color: var(--dim); border-color: var(--line); background: var(--surface-2); }
+
+  /* ── 촬영 ────────────────────────────────────────── */
+  .view-box { position: relative; border-radius: 10px; overflow: hidden; background: #05080b;
+    border: 1px solid var(--line); display: grid; place-items: center; aspect-ratio: 4/3; min-height: 180px; }
+  .view-box video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .view-box img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .view-box > p { padding: 20px; text-align: center; color: #93a4b2; font-size: .87rem; line-height: 1.55; }
+  .view-box--shot { aspect-ratio: auto; }
+  .reticle { position: absolute; inset: 24% 18%; border: 2px solid rgba(255,255,255,.85);
+    border-radius: 6px; box-shadow: 0 0 0 100vmax rgba(0,0,0,.32); }
+
+  .measures { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
+  .measure { border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2);
+    padding: 9px 11px; display: flex; flex-direction: column; gap: 1px; }
+  .measure dt { font-size: .7rem; color: var(--dim); }
+  .measure dd { margin: 0; font-family: "IBM Plex Mono", monospace; font-size: 1.02rem; font-weight: 600; }
+
+  .amp-field { display: flex; align-items: center; gap: 10px; }
+  .amp-field input { font-family: "IBM Plex Mono", monospace; font-size: 1.6rem; font-weight: 700;
+    min-height: 58px; text-align: right; }
+  .amp-field > span { font-size: 1.1rem; font-weight: 700; color: var(--dim); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chips button { min-height: 54px; padding: 12px 18px; font-size: .96rem; border-radius: 999px;
+    border: 1px solid var(--line-2); background: transparent; color: var(--text); flex: 1 1 auto; }
+  .chips button:hover { background: var(--surface-2); }
+
+  .toggle { display: flex; align-items: center; gap: 11px; padding: 10px 12px; border: 1px solid var(--line);
+    border-radius: 10px; background: var(--surface-2); font-size: .92rem; cursor: pointer; min-height: 54px; }
+  .toggle input { width: 22px; height: 22px; min-height: 0; accent-color: var(--stop); flex: none; padding: 0; }
+
+  /* ── 판정 ────────────────────────────────────────── */
+  .verdict { border: 1px solid; border-radius: 12px; overflow: hidden; }
+  .verdict__band { padding: 8px 14px; font-family: "IBM Plex Mono", monospace; font-size: .72rem;
+    font-weight: 700; letter-spacing: .14em; }
+  .verdict__body { padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .lv { font-size: .78rem; font-weight: 700; letter-spacing: .06em; }
+  .readout { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+  .readout__n { font-family: "IBM Plex Mono", monospace; font-size: 2.9rem; font-weight: 700; line-height: 1; }
+  .readout__u { font-size: 1.1rem; font-weight: 700; }
+  .readout__none { font-size: 1.45rem; font-weight: 700; line-height: 1.25; }
+  .chip-in { font-size: .72rem; font-weight: 700; border: 1px solid currentColor; border-radius: 999px;
+    padding: 3px 9px; margin-left: 4px; }
+  .vt { font-size: 1.06rem; font-weight: 700; line-height: 1.35; }
+  ol.acts { margin: 2px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+  ol.acts li { font-size: .92rem; line-height: 1.6; }
+  .note { font-size: .8rem; opacity: .82; }
+  .v-ok { border-color: var(--ok-line); background: var(--ok-bg); color: var(--ok); }
+  .v-ok .verdict__band { background: var(--ok); color: var(--ok-bg); }
+  .v-warn { border-color: var(--warn-line); background: var(--warn-bg); color: var(--warn); }
+  .v-warn .verdict__band { background: var(--warn); color: var(--warn-bg); }
+  .v-stop { border-color: var(--stop-line); background: var(--stop-bg); color: var(--stop); }
+  .v-stop .verdict__band { background: var(--stop); color: var(--stop-bg); }
+
+  .meta { display: flex; justify-content: space-between; gap: 10px; font-size: .76rem; color: var(--dim); padding: 0 2px; }
+
+  /* ── 이력 ────────────────────────────────────────── */
+  .log { display: flex; flex-direction: column; gap: 6px; }
+  .log-item { display: grid; grid-template-columns: 62px 1fr auto; gap: 10px; align-items: center;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 10px 12px; }
+  .log-item time { font-family: "IBM Plex Mono", monospace; font-size: .78rem; color: var(--dim); }
+  .log-item__dev { font-size: .88rem; font-weight: 600; }
+  .log-item__val { font-family: "IBM Plex Mono", monospace; font-size: .78rem; color: var(--dim); }
+  .empty { padding: 34px 14px; text-align: center; color: var(--dim); font-size: .88rem; line-height: 1.6;
+    border: 1px dashed var(--line-2); border-radius: 12px; }
+
+  .chart { width: 100%; overflow-x: auto; }
+  .chart svg { display: block; width: 100%; height: auto; }
+
+  .banner { border: 1px solid var(--warn-line); background: var(--warn-bg); color: var(--warn);
+    border-radius: 12px; padding: 12px 14px; font-size: .86rem; line-height: 1.6; }
+  .banner--stop { border-color: var(--stop-line); background: var(--stop-bg); color: var(--stop); }
+  .banner--ok { border-color: var(--ok-line); background: var(--ok-bg); color: var(--ok); }
+  .banner b { font-weight: 700; }
+
+  details { border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); padding: 12px 14px; }
+  summary { cursor: pointer; font-weight: 600; font-size: .9rem; color: var(--dim); }
+  details > *:not(summary) { margin-top: 10px; }
+  ul.plain { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  ul.plain li { display: flex; gap: 8px; font-size: .87rem; color: var(--dim); }
+  ul.plain li::before { content: ""; flex: none; width: 4px; height: 4px; border-radius: 50%;
+    background: var(--line-2); margin-top: .58em; }
+
+  footer { padding: 6px 2px 0; font-size: .75rem; color: var(--dim); line-height: 1.65; text-align: center; }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div id="flash" aria-hidden="true"></div>
+
+<div class="shell">
+  <header class="bar">
+    <span class="lamps" aria-hidden="true">
+      <i style="background:var(--stop)"></i><i style="background:var(--warn)"></i><i style="background:var(--ok)"></i>
+    </span>
+    <span class="brand">
+      <b>용접 안전 모니터</b>
+      <span id="site-name">현장 미지정</span>
+    </span>
+    <button class="icon-btn" id="btn-settings" aria-label="설정" title="설정">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <circle cx="12" cy="12" r="3.2"/>
+        <path d="M12 3v2.2M12 18.8V21M4.9 7.5l1.9 1.1M17.2 15.4l1.9 1.1M4.9 16.5l1.9-1.1M17.2 8.6l1.9-1.1" stroke-linecap="round"/>
+      </svg>
+    </button>
+  </header>
+
+  <main id="main"></main>
+
+  <nav class="tabs" aria-label="주요 메뉴">
+    <a href="#/" data-tab="dashboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" stroke-linejoin="round"/></svg>
+      대시보드
+    </a>
+    <a href="#/measure" data-tab="measure">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" stroke-linejoin="round"/><circle cx="12" cy="12.5" r="3.4"/></svg>
+      측정
+    </a>
+    <a href="#/history" data-tab="history">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16M4 12h16M4 19h10" stroke-linecap="round"/></svg>
+      이력
+    </a>
+    <a href="#/devices" data-tab="devices">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h4M7 13h7M17 9v.01" stroke-linecap="round"/></svg>
+      장비
+    </a>
+  </nav>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ══════════════════════════════════════════════════════════
+   * 매뉴얼 — 아크용접기 공통 조치 템플릿
+   * ══════════════════════════════════════════════════════════ */
+  const GUIDE = {
+    high: {
+      title: "과전류 감지 / 스패터 과다 발생",
+      cause: "전류 설정 과다 또는 극성 불일치",
+      actions: [
+        "용접기 전면의 전류 조절 다이얼을 반시계 방향으로 돌려 적정 값으로 낮추세요.",
+        "용접봉 규격(Ø2.6~Ø5.0mm)에 부합하는 전류 범위인지 확인하세요."
+      ],
+      escalation: "self"
+    },
+    low: {
+      title: "저전류 감지 / 아크 불안정 및 접지 불량",
+      cause: "전류 설정 미달 또는 어스클램프 접촉 불량(도장/녹)",
+      actions: [
+        "어스클램프가 모재의 녹이나 이물질 없이 금속면에 견고히 밀착되었는지 확인하세요.",
+        "전류 조절 다이얼을 시계 방향으로 올려 아크를 안정화하세요."
+      ],
+      escalation: "self"
+    },
+    critical: {
+      title: "정격 사용률 초과 / 과열 램프 점등",
+      cause: "정격 사용률(60%) 초과 작동으로 인한 내부 과열 보호회로 작동",
+      actions: [
+        "즉시 아크 발생을 중단하고 용접기 전원은 ON 상태로 유지하여 냉각팬을 가동하세요.",
+        "과열 표시램프가 꺼질 때까지 자연 냉각을 기다린 후 작업을 재개하세요.",
+        "지속적인 비정상 과열 발생 시 즉시 전원을 끄고 선배 작업자에게 알림을 전송하세요."
+      ],
+      escalation: "stop"
+    }
+  };
+
+  const LEVELS = {
+    normal:   { key: "normal",   label: "정상 범위", band: "이상 없음", tone: "ok" },
+    high:     { key: "high",     label: "과전류",    band: "조치 필요", tone: "warn" },
+    low:      { key: "low",      label: "저전류",    band: "조치 필요", tone: "warn" },
+    critical: { key: "critical", label: "과열",      band: "작업 중단", tone: "stop" },
+    unknown:  { key: "unknown",  label: "판별불가",  band: "선배 확인", tone: "warn" }
+  };
+
+  function evaluate(r, dev) {
+    if (!r) return null;
+    if (r.overheat) return LEVELS.critical;                       // 램프가 전류값보다 우선
+    if (typeof r.value !== "number" || !isFinite(r.value)) return LEVELS.unknown;
+    if (r.value > dev.max) return LEVELS.high;
+    if (r.value < dev.min) return LEVELS.low;
+    return LEVELS.normal;
+  }
+
+  /* ══════════════════════════════════════════════════════════
+   * 저장소 — 이 브라우저 안에만 남는다
+   * ══════════════════════════════════════════════════════════ */
+  const KEY = "welding-monitor:v1";
+  const SEED = {
+    devices: [{
+      id: "ASEA-AW-300", name: "아세아 아크용접기 AW-300",
+      model: "ASEA AW-300 (피복아크용접기)", location: "판금동 C라인",
+      min: 100, max: 200,
+      note: "정격 사용률 60%. 과열 표시램프는 전면 우측 상단."
+    }],
+    logs: [],
+    settings: { sound: true, voice: true, siteName: "" }
+  };
+
+  let db = load();
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return clone(SEED);
+      const parsed = JSON.parse(raw);
+      return {
+        devices: Array.isArray(parsed.devices) && parsed.devices.length ? parsed.devices : clone(SEED.devices),
+        logs: Array.isArray(parsed.logs) ? parsed.logs : [],
+        settings: Object.assign({}, SEED.settings, parsed.settings || {})
+      };
+    } catch (e) {
+      return clone(SEED);
+    }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { /* 사파리 프라이빗 등 */ }
+  }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+  /* ══════════════════════════════════════════════════════════
+   * 측정 세션 상태 (화면을 옮겨도 유지)
+   * ══════════════════════════════════════════════════════════ */
+  const M = {
+    deviceId: db.devices[0].id,
+    shot: null,          // { dataUrl, w, h, kb, redRatio, luma }
+    quality: null,       // { tone, text }
+    overheat: false,
+    amp: "",
+    result: null         // { level, guide, reading }
+  };
+  let stream = null, speaking = false;
+
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const main = document.getElementById("main");
+
+  /* ══════════════════════════════════════════════════════════
+   * 라우팅 — 해시 기반, 뒤로가기 동작
+   * ══════════════════════════════════════════════════════════ */
+  const ROUTES = {
+    "": renderDashboard,
+    "/": renderDashboard,
+    "/measure": renderMeasure,
+    "/history": renderHistory,
+    "/devices": renderDevices,
+    "/settings": renderSettings
+  };
+
+  function currentPath() {
+    const h = location.hash.replace(/^#/, "");
+    return ROUTES[h] ? h : "/";
+  }
+
+  function route() {
+    const path = currentPath();
+    if (path !== "/measure") stopLive();
+    main.innerHTML = "";
+    ROUTES[path]();
+    const tab = path === "/" || path === "" ? "dashboard"
+      : path === "/measure" ? "measure"
+      : path === "/history" ? "history"
+      : path === "/devices" ? "devices" : null;
+    $$("nav.tabs a").forEach((a) => {
+      if (a.dataset.tab === tab) a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
+    });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  function go(path) {
+    if (location.hash === "#" + path) route();
+    else location.hash = path;
+  }
+
+  /* ══════════════════════════════════════════════════════════
+   * 대시보드
+   * ══════════════════════════════════════════════════════════ */
+  function renderDashboard() {
+    const today = startOfToday();
+    const todays = db.logs.filter((l) => l.ts >= today);
+    const stops = todays.filter((l) => l.level === "critical").length;
+    const warns = todays.filter((l) => l.level === "high" || l.level === "low" || l.level === "unknown").length;
+
+    const el = div("view");
+    el.appendChild(html(
+      '<div class="page-head"><span class="eyebrow">현황</span><h2>오늘의 판정</h2></div>'
+    ));
+    el.appendChild(html(
+      '<dl class="stats">' +
+        stat("판정 횟수", todays.length) +
+        stat("조치 필요", warns) +
+        stat("작업 중단", stops) +
+      "</dl>"
+    ));
+
+    el.appendChild(html('<p class="label" style="margin-top:4px">등록 장비 ' + db.devices.length + "대</p>"));
+    db.devices.forEach((dev) => {
+      const last = db.logs.find((l) => l.deviceId === dev.id);
+      const lv = last ? LEVELS[last.level] : null;
+      const card = html(
+        '<div class="dev-card">' +
+          "<div>" +
+            '<div class="dev-card__name">' + esc(dev.name) + "</div>" +
+            '<div class="dev-card__meta">' + esc(dev.location || "위치 미지정") +
+              " · 정상 " + dev.min + "–" + dev.max + "A</div>" +
+            '<div style="margin-top:7px">' + (lv
+              ? '<span class="badge t-' + lv.tone + '"><i></i>' + lv.label +
+                (typeof last.value === "number" ? " · " + last.value + "A" : "") +
+                "</span> <span class='dev-card__val'>" + relTime(last.ts) + "</span>"
+              : '<span class="badge t-idle"><i></i>측정 기록 없음</span>') +
+            "</div>" +
+          "</div>" +
+          '<button class="b-go btn" data-measure="' + esc(dev.id) + '">측정</button>' +
+        "</div>"
+      );
+      el.appendChild(card);
+    });
+
+    if (db.logs.length) {
+      el.appendChild(html('<p class="label" style="margin-top:4px">최근 판정</p>'));
+      const log = div("log");
+      db.logs.slice(0, 5).forEach((l) => log.appendChild(logItem(l)));
+      el.appendChild(log);
+      el.appendChild(html('<a class="btn b-ghost" href="#/history">이력 전체 보기</a>'));
+    }
+
+    el.appendChild(html(
+      '<footer>판단 대상은 설비의 물리적 상태뿐입니다. 사람을 촬영·감시하지 않습니다.<br>' +
+      '촬영한 사진과 판정 기록은 이 브라우저 안에만 저장되며 서버로 전송되지 않습니다.</footer>'
+    ));
+
+    main.appendChild(el);
+    $$("[data-measure]", el).forEach((b) =>
+      b.addEventListener("click", () => { M.deviceId = b.dataset.measure; resetShot(); go("/measure"); })
+    );
+  }
+
+  function stat(k, v) {
+    return '<div class="stat"><dt>' + k + "</dt><dd>" + v + "</dd></div>";
+  }
+
+  function logItem(l) {
+    const lv = LEVELS[l.level] || LEVELS.unknown;
+    const dev = db.devices.find((d) => d.id === l.deviceId);
+    return html(
+      '<div class="log-item">' +
+        "<time>" + hhmm(l.ts) + "</time>" +
+        "<div>" +
+          '<div class="log-item__dev">' + esc(dev ? dev.name : l.deviceId) + "</div>" +
+          '<div class="log-item__val">' +
+            (typeof l.value === "number" ? l.value + "A" : "전류 미입력") +
+            (l.overheat ? " · 과열램프" : "") + "</div>" +
+        "</div>" +
+        '<span class="badge t-' + lv.tone + '"><i></i>' + lv.label + "</span>" +
+      "</div>"
+    );
+  }
+
+  /* ══════════════════════════════════════════════════════════
+   * 측정
+   * ══════════════════════════════════════════════════════════ */
+  function renderMeasure() {
+    const dev = device(M.deviceId);
+    const el = div("view");
+
+    el.appendChild(html('<div class="page-head"><span class="eyebrow">측정</span><h2>촬영하고 판정하기</h2></div>'));
+
+    // 장비 선택
+    const pick = html(
+      '<section class="card"><p class="label">대상 장비</p>' +
+        '<select id="dev-sel" aria-label="대상 장비">' +
+          db.devices.map((d) =>
+            '<option value="' + esc(d.id) + '"' + (d.id === M.deviceId ? " selected" : "") + ">" +
+            esc(d.name) + "</option>").join("") +
+        "</select>" +
+        '<p class="hint">정상 범위 <b>' + dev.min + "–" + dev.max + "A</b>" +
+          (dev.note ? " · " + esc(dev.note) : "") + "</p>" +
+      "</section>"
+    );
+    el.appendChild(pick);
+
+    // 1단계 촬영
+    el.appendChild(html(
+      '<section class="card">' +
+        '<p class="label">1단계 · 전류계·표시램프 촬영</p>' +
+        '<div class="view-box' + (M.shot ? " view-box--shot" : "") + '" id="viewbox">' +
+          (M.shot
+            ? '<img src="' + M.shot.dataUrl + '" alt="촬영한 전류계·표시램프 사진">'
+            : "<p>아래 <b>카메라로 촬영하기</b>를 누르면 휴대폰 기본 카메라가 열립니다.<br>" +
+              "전류계와 과열 표시램프가 한 화면에 들어오게 찍어 주세요.</p>") +
+        "</div>" +
+        '<input type="file" accept="image/*" capture="environment" id="shot-input" hidden>' +
+        '<button class="b-go" id="btn-shot">카메라로 촬영하기</button>' +
+        '<div class="row">' +
+          '<button class="b-ghost" id="btn-live">라이브 미리보기</button>' +
+          '<button class="b-ghost" id="btn-pick">갤러리에서 고르기</button>' +
+        "</div>" +
+        '<p class="hint" id="cam-hint">휴대폰에서는 기본 카메라가 열리는 첫 번째 버튼이 가장 확실합니다. ' +
+        "라이브 미리보기는 이 페이지가 iframe 안에서 열려 기기·브라우저에 따라 차단될 수 있습니다.</p>" +
+      "</section>"
+    ));
+
+    // 2단계 실측
+    if (M.shot) {
+      el.appendChild(html(
+        '<section class="card">' +
+          '<p class="label">2단계 · 사진 실측 결과</p>' +
+          '<dl class="measures">' +
+            measure("해상도", M.shot.w + "×" + M.shot.h) +
+            measure("용량", M.shot.kb + " KB") +
+            measure("적색 램프 후보", (M.shot.redRatio * 100).toFixed(2) + " %") +
+            measure("평균 밝기", Math.round(M.shot.luma) + " / 255") +
+          "</dl>" +
+          (M.quality ? '<div class="banner banner--' + M.quality.tone + '">' + M.quality.text + "</div>" : "") +
+          '<label class="toggle"><input type="checkbox" id="overheat"' + (M.overheat ? " checked" : "") + ">" +
+            "<span><b>과열 표시램프 점등</b><br>" +
+            '<span class="hint">적색 램프 후보 비율을 보고 자동으로 켜집니다. 사진과 실제가 다르면 직접 고치세요.</span>' +
+          "</span></label>" +
+          '<p class="hint">적색 램프 후보 비율은 사진 픽셀을 직접 세어 계산한 실제 측정값입니다. ' +
+          "AI가 아니라 단순 색상 판별이라 붉은 물체·조명도 함께 잡힐 수 있으니 최종 확인은 눈으로 하세요.</p>" +
+        "</section>"
+      ));
+    }
+
+    // 3단계 전류값
+    const mid = Math.round((dev.min + dev.max) / 2);
+    el.appendChild(html(
+      '<section class="card">' +
+        '<p class="label">3단계 · 전류계에 보이는 값 입력</p>' +
+        '<div class="amp-field">' +
+          '<input type="number" id="amp" inputmode="numeric" min="0" max="900" step="1" placeholder="0" ' +
+            'value="' + esc(M.amp) + '" aria-label="전류값 (A)"><span>A</span>' +
+        "</div>" +
+        '<p class="label" style="margin-top:2px">빠른 입력</p>' +
+        '<div class="chips">' +
+          [Math.max(0, dev.min - 28), mid, dev.max + 44]
+            .map((v) => '<button type="button" data-amp="' + v + '">' + v + "A</button>").join("") +
+        "</div>" +
+        '<button class="b-go" id="btn-judge">판정하기</button>' +
+      "</section>"
+    ));
+
+    // 결과
+    if (M.result) {
+      el.appendChild(verdictNode(M.result, dev));
+      el.appendChild(html(
+        '<div class="row">' +
+          '<button class="b-ghost" id="btn-speak">음성 안내</button>' +
+          '<button class="b-call" id="callBtn">선배 작업자 알림</button>' +
+        "</div>"
+      ));
+      el.appendChild(div("", "notify-slot"));
+      el.appendChild(html(
+        '<p class="meta"><span>' + (M.shot ? "사진 실측 + 입력값 판정" : "입력값 판정") +
+        '</span><span class="mono">' + hhmmss(M.result.reading.at) + "</span></p>"
+      ));
+    }
+
+    main.appendChild(el);
+
+    /* 배선 */
+    $("#dev-sel", el).addEventListener("change", (e) => {
+      M.deviceId = e.target.value; M.result = null; route();
+    });
+    $("#btn-shot", el).addEventListener("click", () => {
+      if ($("#btn-shot", el).dataset.mode === "live") { captureFromLive(); return; }
+      const i = $("#shot-input", el);
+      i.setAttribute("capture", "environment");
+      i.click();
+    });
+    $("#btn-pick", el).addEventListener("click", () => {
+      const i = $("#shot-input", el);
+      i.removeAttribute("capture");
+      i.click();
+    });
+    $("#shot-input", el).addEventListener("change", (e) => {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = "";
+      handleFile(f);
+    });
+    $("#btn-live", el).addEventListener("click", toggleLive);
+    $("#btn-judge", el).addEventListener("click", judge);
+    $("#amp", el).addEventListener("input", (e) => { M.amp = e.target.value; });
+    $("#amp", el).addEventListener("keydown", (e) => { if (e.key === "Enter") judge(); });
+    $$("[data-amp]", el).forEach((b) => b.addEventListener("click", () => {
+      M.amp = b.dataset.amp;
+      $("#amp", el).value = M.amp;
+    }));
+    const oh = $("#overheat", el);
+    if (oh) oh.addEventListener("change", (e) => { M.overheat = e.target.checked; });
+    const sp = $("#btn-speak", el);
+    if (sp) sp.addEventListener("click", speak);
+    const cb = $("#callBtn", el);
+    if (cb) cb.addEventListener("click", callSenior);
+  }
+
+  function measure(k, v) { return '<div class="measure"><dt>' + k + "</dt><dd>" + v + "</dd></div>"; }
+
+  function verdictNode(res, dev) {
+    const { level, guide, reading } = res;
+    const readout = typeof reading.value === "number"
+      ? '<span class="readout__n">' + reading.value + '</span><span class="readout__u">A</span>'
+      : '<span class="readout__none">전류값 미입력</span>';
+    const chip = reading.overheat ? '<span class="chip-in">과열 램프 점등</span>' : "";
+
+    let detail;
+    if (guide) {
+      detail = '<p class="vt">' + guide.title + "</p>" +
+        '<p class="sm"><b>원인</b> · ' + guide.cause + "</p>" +
+        '<ol class="acts">' + guide.actions.map((a) => "<li>" + a + "</li>").join("") + "</ol>" +
+        (guide.escalation === "stop"
+          ? '<p class="sm" style="font-weight:700">작업 중단 등급입니다. 조치가 끝날 때까지 아크를 발생시키지 마세요.</p>' : "");
+    } else if (level.key === "normal") {
+      detail = '<p class="sm">입력한 전류값이 정상 범위(' + dev.min + "–" + dev.max + "A)입니다. " +
+        "다만 이 판정은 입력값과 램프 상태까지만 본 결과입니다. 조금이라도 이상하면 선배에게 확인하세요.</p>";
+    } else {
+      detail = '<p class="sm">전류값이 입력되지 않아 판정할 수 없습니다. 정상이라고 단정하지 않습니다. ' +
+        "전류계 값을 확인해 입력하거나, 읽을 수 없으면 선배에게 확인하세요.</p>";
+    }
+
+    return html(
+      '<section class="verdict v-' + level.tone + '">' +
+        '<p class="verdict__band">' + level.band + "</p>" +
+        '<div class="verdict__body">' +
+          '<p class="lv">' + level.label + "</p>" +
+          '<p class="readout">' + readout + chip + "</p>" +
+          detail +
+          '<p class="note">' + (M.shot ? "촬영 사진 " + M.shot.w + "×" + M.shot.h + " 기준" : "사진 없이 입력값만으로 판정") +
+          " · " + esc(dev.name) + "</p>" +
+        "</div>" +
+      "</section>"
+    );
+  }
+
+  /* ── 촬영 ─────────────────────────────────────────────────── */
+  const MAX_EDGE = 1280;
+
+  function resetShot() { M.shot = null; M.quality = null; M.overheat = false; M.result = null; }
+
+  async function loadBitmap(file) {
+    if (typeof createImageBitmap === "function") {
+      try { return await createImageBitmap(file, { imageOrientation: "from-image" }); }
+      catch (e) { try { return await createImageBitmap(file); } catch (e2) { /* 폴백 */ } }
+    }
+    const url = URL.createObjectURL(file);
+    try {
+      return await new Promise((res, rej) => {
+        const img = new Image();
+        img.onload = () => res(img);
+        img.onerror = () => rej(new Error("decode_failed"));
+        img.src = url;
+      });
+    } finally { setTimeout(() => URL.revokeObjectURL(url), 10000); }
+  }
+
+  function drawToCanvas(src, sw, sh) {
+    const scale = Math.min(1, MAX_EDGE / Math.max(sw, sh));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(sw * scale));
+    c.height = Math.max(1, Math.round(sh * scale));
+    c.getContext("2d", { willReadFrequently: true }).drawImage(src, 0, 0, c.width, c.height);
+    return c;
+  }
+
+  async function handleFile(file) {
+    if (!file) return;
+    if (!/^image\//.test(file.type || "")) {
+      M.quality = { tone: "stop", text: "이미지 파일이 아닙니다. 다시 촬영해 주세요." };
+      route(); return;
+    }
+    stopLive();
+    const btn = $("#btn-shot");
+    if (btn) { btn.disabled = true; btn.textContent = "사진 처리 중…"; }
+    try {
+      const bmp = await loadBitmap(file);
+      const canvas = drawToCanvas(bmp, bmp.width || bmp.naturalWidth, bmp.height || bmp.naturalHeight);
+      if (bmp.close) bmp.close();
+      useCanvas(canvas);
+    } catch (e) {
+      M.quality = { tone: "stop", text: "사진을 읽지 못했습니다. 다시 촬영해 주세요." };
+      route();
+    }
+  }
+
+  function useCanvas(canvas) {
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+    const stats = analyse(canvas);
+    M.shot = {
+      dataUrl, w: canvas.width, h: canvas.height,
+      kb: Math.round((dataUrl.length * 3) / 4 / 1024),
+      redRatio: stats.redRatio, luma: stats.avgLuma
+    };
+    M.overheat = stats.lampLikely;
+    M.quality = stats.quality;
+    M.result = null;
+    route();
+  }
+
+  /* ── 사진 실측: 픽셀을 직접 센다 (AI 아님) ────────────────── */
+  function analyse(canvas) {
+    let data;
+    try {
+      data = canvas.getContext("2d", { willReadFrequently: true })
+        .getImageData(0, 0, canvas.width, canvas.height).data;
+    } catch (e) {
+      return { redRatio: 0, avgLuma: 0, lampLikely: false,
+        quality: { tone: "warn", text: "이 브라우저에서 사진 픽셀을 읽을 수 없어 램프 실측을 건너뛰었습니다." } };
+    }
+
+    let lumaSum = 0, red = 0, bright = 0, n = 0;
+    for (let i = 0; i < data.length; i += 8) {
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+      lumaSum += luma; n++;
+      if (luma > 235) bright++;
+      if (r > 145 && r > g * 1.75 && r > b * 1.75) red++;
+    }
+    const avgLuma = n ? lumaSum / n : 0;
+    const redRatio = n ? red / n : 0;
+    const blown = n ? bright / n : 0;
+    const lampLikely = redRatio > 0.0015;
+
+    let quality;
+    if (avgLuma < 42) {
+      quality = { tone: "warn", text: "사진이 너무 어둡습니다. 전류계 숫자와 램프가 잘 보이도록 조명을 확보하고 다시 촬영하세요." };
+    } else if (blown > 0.16) {
+      quality = { tone: "warn", text: "반사광·눈부심이 심합니다. 반 걸음 옆으로 이동해 정면 반사를 피하고 다시 촬영하세요." };
+    } else if (lampLikely) {
+      quality = { tone: "stop", text: "적색 표시램프 후보가 검출되었습니다 (밝은 적색 픽셀 " +
+        (redRatio * 100).toFixed(2) + "%). 과열 램프 점등으로 자동 설정했습니다. 붉은 물체·조명일 수도 있으니 눈으로 확인하세요." };
+    } else {
+      quality = { tone: "ok", text: "촬영 상태 양호. 적색 표시램프 후보는 검출되지 않았습니다." };
+    }
+    return { redRatio, avgLuma, lampLikely, quality };
+  }
+
+  /* ── 라이브 미리보기 ─────────────────────────────────────── */
+  async function toggleLive() {
+    if (stream) { stopLive(); route(); return; }
+    const box = $("#viewbox"), hint = $("#cam-hint");
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      hint.innerHTML = "<b>이 브라우저에서는 라이브 미리보기를 열 수 없습니다.</b> 위의 " +
+        "<b>카메라로 촬영하기</b>를 쓰면 휴대폰 기본 카메라가 열려 정상적으로 촬영됩니다.";
+      return;
+    }
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+    } catch (e) {
+      const name = String(e && e.name);
+      hint.innerHTML = /NotAllowed|Permission|Security/i.test(name)
+        ? "<b>라이브 미리보기가 차단되었습니다.</b> 이 페이지는 iframe 안에서 열려 카메라 스트림 권한이 전달되지 " +
+          "않을 수 있습니다. 위의 <b>카메라로 촬영하기</b>는 휴대폰 기본 카메라를 직접 열기 때문에 이 제약과 무관하게 동작합니다."
+        : "<b>카메라를 열 수 없습니다 (" + esc(name) + ").</b> 위의 <b>카메라로 촬영하기</b>를 사용하세요.";
+      return;
+    }
+    box.classList.remove("view-box--shot");
+    box.innerHTML = "";
+    const v = document.createElement("video");
+    v.playsInline = true; v.muted = true; v.autoplay = true; v.srcObject = stream;
+    box.appendChild(v);
+    const ret = document.createElement("div"); ret.className = "reticle"; box.appendChild(ret);
+    try { await v.play(); } catch (e) { /* 자동재생 차단 무시 */ }
+    $("#btn-live").textContent = "미리보기 끄기";
+    $("#btn-live").setAttribute("aria-pressed", "true");
+    $("#btn-shot").textContent = "이 화면 캡처하기";
+    $("#btn-shot").dataset.mode = "live";
+    $("#cam-hint").textContent = "라이브 미리보기가 켜졌습니다. 전류계가 사각형 안에 들어오면 캡처하세요.";
+  }
+
+  function stopLive() {
+    if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
+    const bl = $("#btn-live"), bs = $("#btn-shot");
+    if (bl) { bl.textContent = "라이브 미리보기"; bl.setAttribute("aria-pressed", "false"); }
+    if (bs) { bs.textContent = "카메라로 촬영하기"; delete bs.dataset.mode; }
+  }
+
+  function captureFromLive() {
+    const v = $("#viewbox video");
+    if (!v || !v.videoWidth) { $("#cam-hint").textContent = "미리보기가 아직 준비되지 않았습니다. 잠시 후 다시 누르세요."; return; }
+    const c = drawToCanvas(v, v.videoWidth, v.videoHeight);
+    stopLive();
+    useCanvas(c);
+  }
+
+  /* ── 판정 + 이력 저장 ────────────────────────────────────── */
+  function judge() {
+    const dev = device(M.deviceId);
+    const raw = String(M.amp).trim();
+    const num = Number(raw);
+    const reading = {
+      value: raw === "" || !isFinite(num) ? null : num,
+      overheat: !!M.overheat,
+      at: Date.now()
+    };
+    const level = evaluate(reading, dev);
+    const guide = GUIDE[level.key] || null;
+    M.result = { level, guide, reading };
+
+    db.logs.unshift({
+      ts: reading.at, deviceId: dev.id, value: reading.value,
+      overheat: reading.overheat, level: level.key,
+      redRatio: M.shot ? Number(M.shot.redRatio.toFixed(5)) : null,
+      luma: M.shot ? Math.round(M.shot.luma) : null,
+      photo: M.shot ? M.shot.w + "×" + M.shot.h : null
+    });
+    db.logs = db.logs.slice(0, 300);
+    save();
+
+    if (level.tone !== "ok") {
+      if (db.settings.sound) beep(level.tone === "stop" ? "stop" : "warn");
+      flashScreen(level.tone);
+      if (navigator.vibrate) navigator.vibrate(level.tone === "stop" ? [120, 80, 120] : 120);
+    }
+    route();
+    const v = $(".verdict");
+    if (v) v.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (db.settings.voice) speak();
+  }
+
+  /* ══════════════════════════════════════════════════════════
+   * 이력
+   * ══════════════════════════════════════════════════════════ */
+  let histFilter = "all";
+
+  function renderHistory() {
+    const el = div("view");
+    el.appendChild(html('<div class="page-head"><span class="eyebrow">기록</span><h2>판정 이력</h2></div>'));
+
+    if (!db.logs.length) {
+      el.appendChild(html('<div class="empty">아직 판정 기록이 없습니다.<br>측정 화면에서 촬영하고 판정하면 이곳에 쌓입니다.</div>'));
+      el.appendChild(html('<a class="btn b-go" href="#/measure">측정 시작하기</a>'));
+      main.appendChild(el);
+      return;
+    }
+
+    const opts = [["all", "전체"]].concat(db.devices.map((d) => [d.id, d.name]));
+    el.appendChild(html(
+      '<section class="card"><p class="label">장비 필터</p>' +
+        '<select id="hist-filter" aria-label="장비 필터">' +
+          opts.map(([v, t]) => '<option value="' + esc(v) + '"' + (histFilter === v ? " selected" : "") +
+            ">" + esc(t) + "</option>").join("") +
+        "</select>" +
+      "</section>"
+    ));
+
+    const rows = db.logs.filter((l) => histFilter === "all" || l.deviceId === histFilter);
+
+    // 전류 파형
+    const pts = rows.filter((l) => typeof l.value === "number").slice(0, 14).reverse();
+    if (pts.length) {
+      const dev = histFilter === "all" ? device(db.devices[0].id) : device(histFilter);
+      el.appendChild(html(
+        '<section class="card"><p class="label">전류 파형 · 최근 ' + pts.length + "회</p>" +
+          '<div class="chart">' + chartSvg(pts, dev) + "</div>" +
+        "</section>"
+      ));
+    }
+
+    el.appendChild(html('<p class="label">기록 ' + rows.length + "건</p>"));
+    const log = div("log");
+    rows.slice(0, 60).forEach((l) => log.appendChild(logItem(l)));
+    el.appendChild(log);
+    if (rows.length > 60) {
+      el.appendChild(html('<p class="hint" style="text-align:center">최근 60건만 표시했습니다. 전체는 CSV로 내려받으세요.</p>'));
+    }
+
+    el.appendChild(html(
+      '<div class="row">' +
+        '<button class="b-ghost" id="btn-csv">CSV 내려받기</button>' +
+        '<button class="b-danger" id="btn-clear">기록 전체 삭제</button>' +
+      "</div>"
+    ));
+    el.appendChild(div("", "csv-slot"));
+
+    main.appendChild(el);
+
+    $("#hist-filter", el).addEventListener("change", (e) => { histFilter = e.target.value; route(); });
+    $("#btn-csv", el).addEventListener("click", exportCsv);
+    $("#btn-clear", el).addEventListener("click", () => {
+      if (!confirm("판정 기록을 모두 삭제할까요? 되돌릴 수 없습니다.")) return;
+      db.logs = []; save(); route();
+    });
+  }
+
+  function chartSvg(rows, dev) {
+    const W = 700, H = 230, PL = 46, PR = 14, PT = 14, PB = 32;
+    const vals = rows.map((r) => r.value);
+    const yMax = Math.max(320, dev.max + 120, Math.ceil(Math.max.apply(null, vals) / 80) * 80);
+    const x = (i) => rows.length === 1 ? PL + (W - PL - PR) / 2 : PL + (i * (W - PL - PR)) / (rows.length - 1);
+    const y = (v) => PT + (1 - v / yMax) * (H - PT - PB);
+    const pts = rows.map((r, i) => [x(i), y(r.value)]);
+
+    let grid = "";
+    for (let t = 0; t <= yMax; t += 80) {
+      grid += '<line x1="' + PL + '" y1="' + y(t).toFixed(1) + '" x2="' + (W - PR) + '" y2="' + y(t).toFixed(1) +
+        '" stroke="var(--line)" stroke-dasharray="3 3"/>' +
+        '<text x="' + (PL - 8) + '" y="' + (y(t) + 4).toFixed(1) +
+        '" text-anchor="end" font-size="12" fill="var(--dim)" font-family="IBM Plex Mono, monospace">' + t + "</text>";
+    }
+    const bt = y(dev.max), bb = y(dev.min);
+    const band = '<rect x="' + PL + '" y="' + bt.toFixed(1) + '" width="' + (W - PL - PR) +
+      '" height="' + (bb - bt).toFixed(1) + '" fill="var(--ok)" opacity="0.11"/>';
+    const limit = (v, text, dy) =>
+      '<line x1="' + PL + '" y1="' + y(v).toFixed(1) + '" x2="' + (W - PR) + '" y2="' + y(v).toFixed(1) +
+      '" stroke="var(--warn)" stroke-dasharray="5 4"/>' +
+      '<text x="' + (PL + 6) + '" y="' + (y(v) + dy).toFixed(1) +
+      '" text-anchor="start" font-size="12" fill="var(--warn)" font-weight="600">' + text + "</text>";
+    const dots = pts.map(([px, py], i) => {
+      const last = i === pts.length - 1;
+      return '<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="' + (last ? 6 : 3.5) +
+        '" fill="var(--trace)"' + (last ? ' stroke="var(--surface)" stroke-width="2.5"' : "") + "/>";
+    }).join("");
+    const labels = rows.map((r, i) => {
+      const every = rows.length > 7 ? 3 : 2;
+      if (i % every !== 0 && i !== rows.length - 1) return "";
+      return '<text x="' + x(i).toFixed(1) + '" y="' + (H - 9) +
+        '" text-anchor="middle" font-size="11" fill="var(--dim)" font-family="IBM Plex Mono, monospace">' +
+        hhmm(r.ts) + "</text>";
+    }).join("");
+
+    return '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="전류 판정 파형" style="min-width:340px">' +
+      band + grid + limit(dev.max, "상한 " + dev.max + "A", -6) + limit(dev.min, "하한 " + dev.min + "A", 15) +
+      '<path d="' + smoothPath(pts) + '" fill="none" stroke="var(--trace)" stroke-width="2.6" ' +
+      'stroke-linecap="round" stroke-linejoin="round"/>' + dots + labels + "</svg>";
+  }
+
+  function smoothPath(pts) {
+    if (pts.length === 1) { const [px, py] = pts[0]; return "M" + (px - 12) + "," + py + "L" + (px + 12) + "," + py; }
+    let d = "M" + pts[0][0].toFixed(1) + "," + pts[0][1].toFixed(1);
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || pts[i + 1];
+      d += "C" + (p1[0] + (p2[0] - p0[0]) / 6).toFixed(1) + "," + (p1[1] + (p2[1] - p0[1]) / 6).toFixed(1) +
+        " " + (p2[0] - (p3[0] - p1[0]) / 6).toFixed(1) + "," + (p2[1] - (p3[1] - p1[1]) / 6).toFixed(1) +
+        " " + p2[0].toFixed(1) + "," + p2[1].toFixed(1);
+    }
+    return d;
+  }
+
+  /* ── CSV 내려받기 ────────────────────────────────────────── */
+  async function exportCsv() {
+    const rows = db.logs.filter((l) => histFilter === "all" || l.deviceId === histFilter);
+    if (!rows.length) return;
+    const head = ["일시", "장비ID", "장비명", "전류(A)", "과열램프", "판정", "적색비율(%)", "평균밝기", "사진해상도"];
+    const body = rows.map((l) => {
+      const dev = db.devices.find((d) => d.id === l.deviceId);
+      return [
+        isoLocal(l.ts), l.deviceId, dev ? dev.name : "",
+        typeof l.value === "number" ? l.value : "",
+        l.overheat ? "점등" : "소등",
+        (LEVELS[l.level] || LEVELS.unknown).label,
+        l.redRatio === null || l.redRatio === undefined ? "" : (l.redRatio * 100).toFixed(2),
+        l.luma === null || l.luma === undefined ? "" : l.luma,
+        l.photo || ""
+      ];
+    });
+    const csv = "﻿" + [head].concat(body)
+      .map((r) => r.map((c) => '"' + String(c).replace(/"/g, '""') + '"').join(",")).join("\r\n");
+
+    const slot = $("#csv-slot");
+    const dl = window.claude && window.claude.use ? await window.claude.use("downloads") : null;
+    if (!dl) {
+      slot.innerHTML = '<div class="banner">이 화면에서는 파일 내려받기를 쓸 수 없습니다. ' +
+        "아래 내용을 길게 눌러 복사하세요.<br><br><textarea readonly rows='6'>" + esc(csv.slice(1)) + "</textarea></div>";
+      return;
+    }
+    const name = "welding-log-" + stampName() + ".csv";
+    try {
+      await dl.save({ filename: name, data: csv });
+      slot.innerHTML = '<div class="banner banner--ok">' + esc(name) + " 를 저장했습니다.</div>";
+    } catch (err) {
+      const code = err && err.code;
+      if (code === "extension_not_enabled" || code === "rejected_extension") {
+        try {
+          const alt = "welding-log-" + stampName() + ".txt";
+          await dl.save({ filename: alt, data: csv });
+          slot.innerHTML = '<div class="banner banner--ok">' + esc(alt) +
+            " 로 저장했습니다. 확장자를 .csv 로 바꾸면 엑셀에서 열립니다.</div>";
+        } catch (e2) {
+          slot.innerHTML = '<div class="banner banner--stop">저장하지 못했습니다 (' + esc(String(e2 && e2.code)) + ").</div>";
+        }
+        return;
+      }
+      slot.innerHTML = code === "declined"
+        ? '<div class="banner">저장을 취소했습니다.</div>'
+        : '<div class="banner banner--stop">저장하지 못했습니다 (' + esc(String(code)) + ").</div>";
+    }
+  }
+
+  /* ══════════════════════════════════════════════════════════
+   * 장비 관리
+   * ══════════════════════════════════════════════════════════ */
+  let editingId = null;
+
+  function renderDevices() {
+    const el = div("view");
+    el.appendChild(html('<div class="page-head"><span class="eyebrow">설비</span><h2>장비 관리</h2></div>'));
+    el.appendChild(html('<p class="hint">우리 공장 용접기를 등록해 두면 장비별로 정상 전류 범위를 따로 관리하고, ' +
+      "판정 이력도 장비 단위로 남습니다.</p>"));
+
+    db.devices.forEach((d) => {
+      el.appendChild(html(
+        '<section class="card">' +
+          "<div><h3>" + esc(d.name) + "</h3>" +
+          '<p class="hint">' + esc(d.model || "모델 미지정") + " · " + esc(d.location || "위치 미지정") + "</p></div>" +
+          '<dl class="measures">' + measure("정상 하한", d.min + " A") + measure("정상 상한", d.max + " A") + "</dl>" +
+          (d.note ? '<p class="sm">' + esc(d.note) + "</p>" : "") +
+          '<div class="row">' +
+            '<button class="b-ghost" data-edit="' + esc(d.id) + '">수정</button>' +
+            '<button class="b-danger" data-del="' + esc(d.id) + '">삭제</button>' +
+          "</div>" +
+        "</section>"
+      ));
+    });
+
+    const e = editingId ? db.devices.find((d) => d.id === editingId) : null;
+    el.appendChild(html(
+      '<section class="card">' +
+        '<p class="label">' + (e ? "장비 수정" : "장비 추가") + "</p>" +
+        '<div class="field"><span>장비명</span><input id="f-name" value="' + esc(e ? e.name : "") +
+          '" placeholder="예: 아세아 아크용접기 2호기"></div>' +
+        '<div class="field"><span>장비 코드</span><input id="f-id" value="' + esc(e ? e.id : "") +
+          '" placeholder="예: ASEA-AW-300-2"' + (e ? " readonly" : "") + "></div>" +
+        '<div class="field"><span>모델</span><input id="f-model" value="' + esc(e ? e.model : "") +
+          '" placeholder="예: ASEA AW-300"></div>' +
+        '<div class="field"><span>위치</span><input id="f-loc" value="' + esc(e ? e.location : "") +
+          '" placeholder="예: 판금동 C라인"></div>' +
+        '<div class="grid2">' +
+          '<div class="field"><span>정상 하한 (A)</span><input type="number" id="f-min" inputmode="numeric" value="' +
+            esc(e ? e.min : 100) + '"></div>' +
+          '<div class="field"><span>정상 상한 (A)</span><input type="number" id="f-max" inputmode="numeric" value="' +
+            esc(e ? e.max : 200) + '"></div>' +
+        "</div>" +
+        '<div class="field"><span>특이사항</span><textarea id="f-note" placeholder="예: 정격 사용률 60%. 과열 램프는 전면 우측 상단.">' +
+          esc(e ? e.note : "") + "</textarea></div>" +
+        '<div id="dev-err"></div>' +
+        '<div class="row">' +
+          '<button class="b-go" id="f-save">' + (e ? "수정 저장" : "장비 추가") + "</button>" +
+          (e ? '<button class="b-ghost" id="f-cancel">취소</button>' : "") +
+        "</div>" +
+      "</section>"
+    ));
+
+    el.appendChild(html(
+      '<details><summary>조치 매뉴얼은 어떻게 적용되나요?</summary>' +
+        '<p class="hint">등급별 조치 안내(과전류·저전류·과열)는 피복아크용접기 공통 템플릿을 씁니다. ' +
+        "장비마다 다른 것은 <b>정상 전류 범위</b>와 <b>특이사항</b>이며, 판정은 등록한 범위를 기준으로 계산합니다. " +
+        "제품별 세부 매뉴얼이 필요하면 특이사항 칸에 적어 두세요.</p>" +
+      "</details>"
+    ));
+
+    main.appendChild(el);
+
+    $$("[data-edit]", el).forEach((b) => b.addEventListener("click", () => { editingId = b.dataset.edit; route(); }));
+    $$("[data-del]", el).forEach((b) => b.addEventListener("click", () => {
+      if (db.devices.length <= 1) { alert("마지막 장비는 삭제할 수 없습니다."); return; }
+      if (!confirm("이 장비를 삭제할까요? 판정 이력은 남습니다.")) return;
+      db.devices = db.devices.filter((d) => d.id !== b.dataset.del);
+      if (M.deviceId === b.dataset.del) M.deviceId = db.devices[0].id;
+      if (editingId === b.dataset.del) editingId = null;
+      save(); route();
+    }));
+    const cancel = $("#f-cancel", el);
+    if (cancel) cancel.addEventListener("click", () => { editingId = null; route(); });
+    $("#f-save", el).addEventListener("click", saveDevice);
+  }
+
+  function saveDevice() {
+    const name = $("#f-name").value.trim();
+    const id = $("#f-id").value.trim().toUpperCase();
+    const min = parseInt($("#f-min").value, 10);
+    const max = parseInt($("#f-max").value, 10);
+    const err = $("#dev-err");
+
+    const fail = (m) => { err.innerHTML = '<div class="banner banner--stop">' + m + "</div>"; };
+
+    if (!name) return fail("장비명을 입력하세요.");
+    if (!id) return fail("장비 코드를 입력하세요. QR을 붙일 때 쓰는 값입니다.");
+    if (!isFinite(min) || !isFinite(max)) return fail("정상 전류 범위를 숫자로 입력하세요.");
+    if (min < 0 || max <= min) return fail("정상 상한이 하한보다 커야 합니다.");
+    if (!editingId && db.devices.some((d) => d.id === id)) return fail("이미 있는 장비 코드입니다. 다른 값을 쓰세요.");
+
+    const payload = {
+      id, name, model: $("#f-model").value.trim(),
+      location: $("#f-loc").value.trim(), min, max, note: $("#f-note").value.trim()
+    };
+    if (editingId) {
+      const i = db.devices.findIndex((d) => d.id === editingId);
+      db.devices[i] = Object.assign({}, db.devices[i], payload, { id: editingId });
+      editingId = null;
+    } else {
+      db.devices.push(payload);
+    }
+    save(); route();
+  }
+
+  /* ══════════════════════════════════════════════════════════
+   * 설정
+   * ══════════════════════════════════════════════════════════ */
+  function renderSettings() {
+    const s = db.settings;
+    const el = div("view");
+    el.appendChild(html('<div class="page-head"><span class="eyebrow">설정</span><h2>알림과 데이터</h2></div>'));
+    el.appendChild(html(
+      '<section class="card">' +
+        '<div class="field"><span>현장 이름</span><input id="s-site" value="' + esc(s.siteName) +
+          '" placeholder="예: 판금동 C라인"></div>' +
+        '<label class="toggle"><input type="checkbox" id="s-sound"' + (s.sound ? " checked" : "") +
+          "><span><b>경고음</b><br><span class='hint'>이상 등급이 나오면 경고음이 울립니다.</span></span></label>" +
+        '<label class="toggle"><input type="checkbox" id="s-voice"' + (s.voice ? " checked" : "") +
+          "><span><b>자동 음성 안내</b><br><span class='hint'>판정 직후 조치 사항을 한국어로 읽어 줍니다.</span></span></label>" +
+      "</section>"
+    ));
+    el.appendChild(html(
+      '<section class="card"><p class="label">데이터</p>' +
+        '<p class="hint">장비 목록과 판정 이력은 이 브라우저에만 저장됩니다. 서버로 전송되지 않으며, ' +
+        "브라우저 데이터를 지우면 함께 사라집니다. 기록은 이력 화면에서 CSV로 내려받아 보관하세요.</p>" +
+        '<p class="sm mono">장비 ' + db.devices.length + "대 · 판정 기록 " + db.logs.length + "건</p>" +
+        '<button class="b-danger" id="s-reset">전체 초기화</button>' +
+      "</section>"
+    ));
+    el.appendChild(html(
+      '<details><summary>이 사이트로 할 수 있는 것과 없는 것</summary>' +
+        "<ul class='plain'>" +
+        "<li><b>됩니다</b> — 휴대폰 카메라 촬영, 사진의 적색 램프·밝기 실측, 전류값 판정, 경고음·진동·음성 안내, 장비별 이력과 CSV 보관</li>" +
+        "<li><b>안 됩니다</b> — 사진에서 전류계 숫자를 자동으로 읽는 AI 판독, Slack 자동 전송. 둘 다 서버가 필요합니다.</li>" +
+        "<li>그래서 전류값은 직접 입력하도록 했습니다. 값을 추측해서 알려주는 것보다 안전합니다.</li>" +
+        "</ul></details>"
+    ));
+    el.appendChild(html('<a class="btn b-ghost" href="#/">대시보드로</a>'));
+    main.appendChild(el);
+
+    $("#s-site", el).addEventListener("input", (e) => {
+      db.settings.siteName = e.target.value; save(); paintSiteName();
+    });
+    $("#s-sound", el).addEventListener("change", (e) => { db.settings.sound = e.target.checked; save(); });
+    $("#s-voice", el).addEventListener("change", (e) => { db.settings.voice = e.target.checked; save(); });
+    $("#s-reset", el).addEventListener("click", () => {
+      if (!confirm("장비 목록과 판정 이력을 모두 지우고 처음 상태로 돌아갑니다. 계속할까요?")) return;
+      db = clone(SEED); M.deviceId = db.devices[0].id; resetShot(); save(); paintSiteName(); go("/");
+    });
+  }
+
+  function paintSiteName() {
+    document.getElementById("site-name").textContent = db.settings.siteName || "현장 미지정";
+  }
+
+  /* ══════════════════════════════════════════════════════════
+   * 경고음 · 플래시 · 음성 · 알림
+   * ══════════════════════════════════════════════════════════ */
+  let audioCtx = null;
+  function beep(tone) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const plan = tone === "stop" ? [[880, 0], [880, .28], [880, .56]] : [[620, 0], [620, .3]];
+      plan.forEach(([f, at]) => {
+        const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+        osc.type = "square"; osc.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, audioCtx.currentTime + at);
+        g.gain.exponentialRampToValueAtTime(0.16, audioCtx.currentTime + at + .02);
+        g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + at + .2);
+        osc.connect(g).connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + at);
+        osc.stop(audioCtx.currentTime + at + .22);
+      });
+    } catch (e) { /* 오디오 차단 환경 무시 */ }
+  }
+
+  function flashScreen(tone) {
+    const el = document.getElementById("flash");
+    el.style.background = tone === "stop" ? "rgba(214,31,31,.42)" : "rgba(214,31,31,.24)";
+    el.style.opacity = "1";
+    setTimeout(() => { el.style.opacity = "0"; }, 1300);
+  }
+
+  function speak() {
+    if (!("speechSynthesis" in window) || !M.result) return;
+    const synth = window.speechSynthesis;
+    if (synth.speaking || speaking) {
+      synth.cancel(); speaking = false;
+      const b = $("#btn-speak"); if (b) { b.textContent = "음성 안내"; b.setAttribute("aria-pressed", "false"); }
+      return;
+    }
+    const { level, guide, reading } = M.result;
+    const dev = device(M.deviceId);
+    const lines = [dev.name + "."];
+    if (guide) {
+      lines.push(guide.title + ".");
+      lines.push("원인. " + guide.cause + ".");
+      guide.actions.forEach((a, i) => lines.push("조치 " + (i + 1) + ". " + a));
+      if (guide.escalation === "stop") lines.push("작업을 즉시 중단하세요.");
+    } else if (level.key === "normal") {
+      lines.push("현재 전류 " + reading.value + "암페어. 정상 범위입니다.");
+    } else {
+      lines.push("전류값이 입력되지 않아 판정할 수 없습니다. 어떤 버튼도 누르지 말고 선배에게 확인하세요.");
+    }
+    const u = new SpeechSynthesisUtterance(lines.join(" "));
+    u.lang = "ko-KR"; u.rate = 0.95;
+    u.onend = u.onerror = () => {
+      speaking = false;
+      const b = $("#btn-speak"); if (b) { b.textContent = "음성 안내"; b.setAttribute("aria-pressed", "false"); }
+    };
+    synth.cancel(); speaking = true;
+    const b = $("#btn-speak"); if (b) { b.textContent = "음성 안내 중지"; b.setAttribute("aria-pressed", "true"); }
+    synth.speak(u);
+  }
+
+  function callSenior() {
+    if (!M.result) return;
+    const { level, guide, reading } = M.result;
+    const dev = device(M.deviceId);
+    const v = typeof reading.value === "number" ? reading.value + "A" : "미입력";
+    $("#notify-slot").innerHTML =
+      '<div class="banner banner--ok"><b>선배 작업자에게 보낼 내용</b><br>' +
+      "이 사이트에는 서버가 없어 자동 전송 대신 내용을 보여줍니다. 길게 눌러 복사해 메신저로 보내세요." +
+      "<br><br><span class='mono' style='font-size:.82rem;line-height:1.75'>" +
+        "[" + level.label + "] " + esc(dev.name) + "<br>" +
+        (db.settings.siteName ? "현장: " + esc(db.settings.siteName) + "<br>" : "") +
+        "장비 코드: " + esc(dev.id) + "<br>" +
+        "전류: " + v + (reading.overheat ? " · 과열 램프 점등" : "") + "<br>" +
+        "상태: " + (guide ? guide.title : "판별불가 — 확인 요청") + "<br>" +
+        "시각: " + hhmmss(reading.at) +
+      "</span></div>";
+    $("#notify-slot").scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+
+  /* ══════════════════════════════════════════════════════════
+   * 유틸
+   * ══════════════════════════════════════════════════════════ */
+  function device(id) { return db.devices.find((d) => d.id === id) || db.devices[0]; }
+  function div(cls, id) { const d = document.createElement("div"); if (cls) d.className = cls; if (id) d.id = id; return d; }
+  function html(s) { const t = document.createElement("template"); t.innerHTML = s.trim(); return t.content.firstElementChild; }
+  function esc(s) {
+    return String(s === null || s === undefined ? "" : s)
+      .replace(/[&<>"]/g, (c) => (c === "&" ? "&amp;" : c === "<" ? "&lt;" : c === ">" ? "&gt;" : "&quot;"));
+  }
+  const p2 = (n) => String(n).padStart(2, "0");
+  function hhmm(ms) { const d = new Date(ms); return p2(d.getHours()) + ":" + p2(d.getMinutes()); }
+  function hhmmss(ms) { const d = new Date(ms); return p2(d.getHours()) + ":" + p2(d.getMinutes()) + ":" + p2(d.getSeconds()); }
+  function isoLocal(ms) {
+    const d = new Date(ms);
+    return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()) + " " +
+      p2(d.getHours()) + ":" + p2(d.getMinutes()) + ":" + p2(d.getSeconds());
+  }
+  function stampName() {
+    const d = new Date();
+    return String(d.getFullYear()).slice(2) + p2(d.getMonth() + 1) + p2(d.getDate()) + "-" + p2(d.getHours()) + p2(d.getMinutes());
+  }
+  function startOfToday() { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }
+  function relTime(ms) {
+    const diff = Date.now() - ms;
+    if (diff < 60000) return "방금";
+    if (diff < 3600000) return Math.floor(diff / 60000) + "분 전";
+    if (diff < 86400000) return Math.floor(diff / 3600000) + "시간 전";
+    return Math.floor(diff / 86400000) + "일 전";
+  }
+
+  /* ══════════════════════════════════════════════════════════
+   * 시작
+   * ══════════════════════════════════════════════════════════ */
+  document.getElementById("btn-settings").addEventListener("click", () => go("/settings"));
+  window.addEventListener("hashchange", route);
+  window.addEventListener("pagehide", () => {
+    stopLive();
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+  });
+
+  paintSiteName();
+  route();
+})();
+</script>
+</body>
+</html>
